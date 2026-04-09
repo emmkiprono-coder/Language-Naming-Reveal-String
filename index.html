@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>The Reveal · Language Services · Friday, May 1</title>
+<style>
+  :root {
+    --bg: #fbf7f3;
+    --card: #ffffff;
+    --border: #ecd9c9;
+    --text: #2a1f1a;
+    --muted: #6b5a52;
+    --accent: #8a3550;
+    --accentBg: #fbeaf1;
+    --coral: #d4489f;
+    --lavender: #9b7bc7;
+    --mint: #5fb8a8;
+    --gold: #d4a850;
+    --peach: #e89a7e;
+    --envelope: #f5e0c8;
+    --envelope-shadow: #d9b88e;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  .page { min-height: 100vh; padding: 50px 20px; position: relative; overflow: hidden; }
+  .bg-orb { position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0.32; pointer-events: none; }
+  .orb1 { width: 460px; height: 460px; background: var(--coral); top: -120px; left: -120px; }
+  .orb2 { width: 420px; height: 420px; background: var(--lavender); top: -80px; right: -100px; }
+  .orb3 { width: 380px; height: 380px; background: var(--gold); bottom: -100px; left: 30%; opacity: 0.22; }
+  .confetti-bg { position: absolute; width: 10px; height: 10px; border-radius: 2px; opacity: 0.9; animation: float 6s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-20px) rotate(180deg); } }
+  .wrap { position: relative; z-index: 2; max-width: 760px; margin: 0 auto; }
+
+  /* ─── Lock screen (envelope intro) ─── */
+  .header { text-align: center; margin-bottom: 32px; }
+  .date-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: white; border-radius: 999px; padding: 10px 22px; font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 18px; box-shadow: 0 12px 30px rgba(138, 53, 80, 0.3); }
+  .header h1 { font-size: 54px; font-weight: 900; letter-spacing: -1.8px; line-height: 1.02; margin: 0 0 10px; background: linear-gradient(90deg, var(--coral), var(--accent), var(--lavender)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .header p { font-size: 16px; color: var(--muted); margin: 0; line-height: 1.6; }
+
+  .envelope-wrap { perspective: 1200px; margin: 0 auto 36px; width: 100%; max-width: 520px; animation: gentle 5s ease-in-out infinite; }
+  @keyframes gentle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  .envelope { position: relative; aspect-ratio: 1.7 / 1; background: var(--envelope); border-radius: 14px; box-shadow: 0 30px 60px rgba(138, 53, 80, 0.22), inset 0 -4px 0 rgba(217, 184, 142, 0.6); overflow: hidden; }
+  .envelope .flap-top { position: absolute; top: 0; left: 0; right: 0; height: 50%; background: linear-gradient(180deg, #f1d5b5 0%, var(--envelope) 100%); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  .envelope .flap-left { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; clip-path: polygon(0 0, 100% 50%, 0 100%); background: linear-gradient(90deg, #ead1b0 0%, var(--envelope) 100%); }
+  .envelope .flap-right { position: absolute; top: 0; bottom: 0; right: 0; width: 50%; clip-path: polygon(100% 0, 0 50%, 100% 100%); background: linear-gradient(-90deg, #ead1b0 0%, var(--envelope) 100%); }
+  .envelope .seal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 92px; height: 92px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #c94974 0%, var(--accent) 60%, #5e223a 100%); box-shadow: 0 10px 24px rgba(138, 53, 80, 0.45), inset 0 -6px 12px rgba(0,0,0,0.2), inset 0 4px 10px rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; color: #fbe7ef; font-family: Georgia, serif; font-size: 40px; font-weight: 900; font-style: italic; z-index: 3; letter-spacing: -2px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 28px; padding: 44px 44px; box-shadow: 0 30px 80px rgba(138, 53, 80, 0.1), 0 8px 24px rgba(138, 53, 80, 0.05); }
+  .card h2 { font-size: 22px; font-weight: 800; margin: 0 0 20px; letter-spacing: -0.4px; }
+
+  .pw-form { display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px; }
+  .pw-form label { font-size: 11px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 2px; }
+  .pw-form input { padding: 16px 18px; font-size: 18px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; border: 2px solid var(--border); border-radius: 14px; background: #fbf6f1; font-family: inherit; text-align: center; }
+  .pw-form input:focus { outline: none; border-color: var(--accent); background: white; }
+  .pw-form button { background: var(--accent); color: white; border: none; font-weight: 800; font-size: 15px; padding: 16px 32px; border-radius: 14px; cursor: pointer; letter-spacing: 0.5px; box-shadow: 0 16px 36px rgba(138, 53, 80, 0.35); transition: transform 0.2s; font-family: inherit; }
+  .pw-form button:hover { transform: translateY(-2px); }
+  .pw-error { color: #c62828; font-size: 13px; text-align: center; min-height: 18px; margin: 0; font-weight: 600; }
+
+  .hint-toggle-btn { display: inline-flex; align-items: center; gap: 8px; background: rgba(212, 168, 80, 0.14); border: 1px dashed rgba(212, 168, 80, 0.7); color: #8a6a1c; font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; padding: 12px 22px; border-radius: 999px; cursor: pointer; transition: all 0.25s; font-family: inherit; margin: 6px auto 0; }
+  .hint-toggle-btn:hover { background: rgba(212, 168, 80, 0.22); transform: translateY(-1px); }
+  .hint-toggle-wrap { text-align: center; margin-top: 10px; }
+  .hint-card { background: linear-gradient(135deg, #fff8ee 0%, #fbeaf1 100%); border: 1px dashed #e8c3b0; border-radius: 18px; padding: 22px 24px; margin: 14px 0 8px; display: none; position: relative; overflow: hidden; }
+  .hint-card.shown { display: block; animation: hintPop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes hintPop { 0% { opacity: 0; transform: scale(0.9) translateY(-8px); } 60% { opacity: 1; transform: scale(1.02); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+  .hint-card .hint-label { font-size: 11px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 2px; margin: 0 0 8px; }
+  .hint-card .hint-text { font-family: Georgia, serif; font-style: italic; font-size: 16px; line-height: 1.55; color: var(--text); margin: 0; }
+  .hint-flash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at center, rgba(212, 168, 80, 0.55) 0%, transparent 60%); opacity: 0; }
+  .hint-flash.active { animation: hintFlash 0.9s ease-out; }
+  @keyframes hintFlash { 0% { opacity: 0; transform: scale(0.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.4); } }
+
+  /* ─── Reveal screen ─── */
+  #revealScreen { display: none; }
+  .reveal-stage { opacity: 0; transform: translateY(20px); animation: fadeUp 0.9s ease-out forwards; }
+  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+  .stage-1 { animation-delay: 0.2s; }
+  .stage-2 { animation-delay: 2.2s; }
+  .stage-3 { animation-delay: 4.0s; }
+  .stage-4 { animation-delay: 5.8s; }
+  .stage-5 { animation-delay: 8.2s; }
+  .stage-6 { animation-delay: 9.4s; }
+
+  .eyebrow { display: inline-block; background: var(--accentBg); color: var(--accent); padding: 8px 18px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 14px; }
+
+  .submitter-card { text-align: center; padding: 34px 28px; border: 1px solid var(--border); border-radius: 22px; background: linear-gradient(135deg, #fff 0%, #fdf5f9 100%); margin-bottom: 24px; }
+  .submitter-name { font-size: 32px; font-weight: 900; letter-spacing: -0.8px; margin: 6px 0 4px; background: linear-gradient(90deg, var(--accent), var(--coral)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .submitter-dept { font-size: 14px; color: var(--muted); margin: 0; }
+
+  .rationale-card, .unifies-card { padding: 28px; border: 1px solid var(--border); border-radius: 22px; background: white; margin-bottom: 24px; }
+  .rationale-card h3, .unifies-card h3 { font-size: 12px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 2px; margin: 0 0 14px; }
+  .rationale-card p, .unifies-card p { font-family: Georgia, serif; font-style: italic; font-size: 17px; line-height: 1.65; color: var(--text); margin: 0; }
+  .unifies-card { background: linear-gradient(135deg, #fef9ec 0%, #f6f0e4 100%); }
+
+  .big-name-wrap { text-align: center; padding: 56px 28px; margin: 32px 0; position: relative; }
+  .big-name-label { display: inline-block; font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 18px; }
+  .big-name { font-size: 78px; font-weight: 900; letter-spacing: -3px; line-height: 1; margin: 0; background: linear-gradient(90deg, var(--coral) 0%, var(--accent) 35%, var(--lavender) 70%, var(--gold) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; animation: bigPop 1.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes bigPop { 0% { opacity: 0; transform: scale(0.4); filter: blur(20px); } 50% { opacity: 1; transform: scale(1.08); filter: blur(0); } 100% { opacity: 1; transform: scale(1); } }
+
+  .fw-layer { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  .fw { position: absolute; width: 4px; height: 4px; }
+  .spark { position: absolute; width: 6px; height: 6px; border-radius: 50%; animation: sparkFly 1.6s ease-out forwards; opacity: 0; }
+  @keyframes sparkFly { 0% { transform: translate(0,0) scale(1); opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; } }
+
+  .thank-card { text-align: center; padding: 32px 28px; background: linear-gradient(135deg, var(--accentBg) 0%, #fff8ee 100%); border-radius: 22px; margin-bottom: 32px; }
+  .thank-card p { font-size: 16px; line-height: 1.65; color: var(--text); margin: 0 0 6px; }
+  .thank-card .sig { font-weight: 800; color: var(--accent); font-size: 14px; margin-top: 10px; }
+
+  /* ─── Pledge prompt ─── */
+  .pledge-card { padding: 34px 32px; border: 2px solid var(--accent); border-radius: 22px; background: white; margin-bottom: 24px; }
+  .pledge-card h2 { margin: 0 0 8px; font-size: 24px; background: linear-gradient(90deg, var(--accent), var(--coral)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .pledge-card .sub { color: var(--muted); font-size: 14px; margin: 0 0 22px; line-height: 1.55; }
+  .pledge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .pledge-grid input, .pledge-form textarea { width: 100%; padding: 14px 16px; font-size: 14px; font-family: inherit; border: 2px solid var(--border); border-radius: 12px; background: #fbf6f1; }
+  .pledge-form textarea { min-height: 110px; resize: vertical; line-height: 1.5; margin-bottom: 6px; }
+  .pledge-grid input:focus, .pledge-form textarea:focus { outline: none; border-color: var(--accent); background: white; }
+  .counter { text-align: right; font-size: 12px; color: var(--muted); margin: 0 4px 14px; }
+  .pledge-btn { display: block; width: 100%; background: var(--accent); color: white; border: none; font-size: 15px; font-weight: 800; padding: 16px; border-radius: 14px; cursor: pointer; letter-spacing: 0.5px; transition: transform 0.2s; font-family: inherit; }
+  .pledge-btn:hover:not(:disabled) { transform: translateY(-2px); }
+  .pledge-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .pledge-done { text-align: center; padding: 24px; background: #e8f5e9; border: 2px solid #4caf50; border-radius: 16px; }
+  .pledge-done .quote { font-family: Georgia, serif; font-style: italic; font-size: 16px; color: var(--text); margin: 0 0 8px; }
+  .pledge-done .byline { font-size: 12px; color: #2e7d32; font-weight: 700; }
+  .pledge-done button { background: none; border: none; color: var(--accent); font-weight: 700; font-size: 13px; cursor: pointer; margin-top: 10px; text-decoration: underline; font-family: inherit; }
+
+  /* ─── Pledge wall ─── */
+  .wall-section { margin-top: 32px; }
+  .wall-section h2 { text-align: center; font-size: 22px; margin: 0 0 6px; }
+  .wall-section .wall-sub { text-align: center; color: var(--muted); font-size: 13px; margin: 0 0 22px; }
+  .wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .tile { padding: 18px 20px; border-radius: 16px; color: white; box-shadow: 0 10px 24px rgba(138, 53, 80, 0.12); }
+  .tile .tile-quote { font-family: Georgia, serif; font-style: italic; font-size: 14px; line-height: 1.5; margin: 0 0 12px; }
+  .tile .tile-byline { font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; opacity: 0.9; }
+
+  .footer { text-align: center; padding-top: 28px; margin-top: 32px; border-top: 1px solid var(--border); }
+  .footer p { margin: 0 0 4px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .footer .sig { font-weight: 800; color: var(--text); font-size: 14px; }
+
+  @media (max-width: 620px) {
+    .header h1 { font-size: 38px; }
+    .card { padding: 32px 24px; }
+    .big-name { font-size: 48px; letter-spacing: -1.5px; }
+    .pledge-grid { grid-template-columns: 1fr; }
+    .envelope .seal { width: 72px; height: 72px; font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="bg-orb orb1"></div>
+  <div class="bg-orb orb2"></div>
+  <div class="bg-orb orb3"></div>
+  <div class="confetti-bg" style="background:#d4489f; top:12%; left:8%; animation-delay:0s;"></div>
+  <div class="confetti-bg" style="background:#9b7bc7; top:18%; left:85%; border-radius:50%; animation-delay:0.8s;"></div>
+  <div class="confetti-bg" style="background:#d4a850; top:30%; left:14%; animation-delay:1.4s;"></div>
+  <div class="confetti-bg" style="background:#5fb8a8; top:40%; left:90%; border-radius:50%; animation-delay:2.1s;"></div>
+  <div class="confetti-bg" style="background:#e89a7e; top:60%; left:5%; animation-delay:2.8s;"></div>
+  <div class="confetti-bg" style="background:#8a3550; top:72%; left:88%; border-radius:50%; animation-delay:3.5s;"></div>
+
+  <div class="wrap">
+
+    <!-- ================= LOCK SCREEN ================= -->
+    <div id="lockScreen">
+      <div class="header">
+        <div class="date-badge">&#9993; Friday, May 1</div>
+        <h1>The Virtual Envelope</h1>
+        <p>After 56 submissions, a team-wide vote, and thoughtful deliberation, our new team name is chosen. Enter the password to open the envelope and reveal it.</p>
+      </div>
+
+      <div class="envelope-wrap">
+        <div class="envelope">
+          <div class="flap-top"></div>
+          <div class="flap-left"></div>
+          <div class="flap-right"></div>
+          <div class="seal">LS</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Open the envelope</h2>
+        <form class="pw-form" onsubmit="event.preventDefault(); tryUnlock();">
+          <label for="pwInput">Enter your password</label>
+          <input id="pwInput" type="text" autocomplete="off" placeholder="TYPE PASSWORD" />
+          <button type="submit">Unlock the reveal &rarr;</button>
+          <p class="pw-error" id="pwErr"></p>
+        </form>
+
+        <div class="hint-toggle-wrap">
+          <button type="button" class="hint-toggle-btn" id="hintBtn" onclick="revealHint()">
+            <span>&#128161;</span>
+            <span>Need a hint? Click here</span>
+          </button>
+        </div>
+
+        <div class="hint-card" id="hintCard">
+          <div class="hint-flash" id="hintFlash"></div>
+          <p class="hint-label">&#128273; Your Password</p>
+          <p class="hint-text" style="font-family: 'SF Mono', Monaco, Menlo, monospace; font-style: normal; font-size: 28px; font-weight: 900; letter-spacing: 6px; color: var(--accent); text-align: center; margin: 6px 0 4px;">BRIDGE</p>
+          <p style="font-size: 12px; color: var(--muted); text-align: center; margin: 6px 0 0;">Case does not matter. Type it above and unlock the envelope.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= REVEAL SCREEN ================= -->
+    <div id="revealScreen">
+      <div class="header">
+        <div class="date-badge">&#127881; The Envelope Is Open</div>
+        <h1>The Reveal</h1>
+      </div>
+
+      <div class="card">
+        <div class="reveal-stage stage-1">
+          <div style="text-align:center;">
+            <div class="eyebrow">Submitted By</div>
+          </div>
+          <div class="submitter-card">
+            <p class="submitter-name" id="submitterName">TBD</p>
+            <p class="submitter-dept" id="submitterDept"></p>
+          </div>
+        </div>
+
+        <div class="reveal-stage stage-2">
+          <div style="text-align:center;"><div class="eyebrow">Meaning &amp; Rationale</div></div>
+          <div class="rationale-card">
+            <h3>Why this name</h3>
+            <p id="rationaleBody">TBD</p>
+          </div>
+        </div>
+
+        <div class="reveal-stage stage-3">
+          <div style="text-align:center;"><div class="eyebrow">How It Unifies Us</div></div>
+          <div class="unifies-card">
+            <h3>One team, one name</h3>
+            <p id="unifiesBody">TBD</p>
+          </div>
+        </div>
+
+        <div class="reveal-stage stage-4 big-name-wrap">
+          <div class="fw-layer" id="fwLayer"></div>
+          <div class="big-name-label">And the winning name is</div>
+          <h2 class="big-name" id="bigName">TBD</h2>
+        </div>
+
+        <div class="reveal-stage stage-5">
+          <div class="thank-card">
+            <p>Thank you to everyone who submitted a name, voted, and shaped this process.</p>
+            <p>Every voice mattered. Every idea counted.</p>
+            <p class="sig">&mdash; The Unity Committee</p>
+          </div>
+        </div>
+
+        <div class="reveal-stage stage-6">
+          <div class="pledge-card">
+            <h2>Your pledge</h2>
+            <p class="sub">How will you use the new name in the next 24 hours? Share your commitment with the team.</p>
+
+            <div id="pledgeForm">
+              <div class="pledge-grid">
+                <input id="pName" type="text" placeholder="Your name" maxlength="40" />
+                <input id="pDept" type="text" placeholder="Department (optional)" maxlength="40" />
+              </div>
+              <textarea id="pText" placeholder="In the next 24 hours I will..." maxlength="280" oninput="updateCount()"></textarea>
+              <p class="counter"><span id="pCount">0/280</span></p>
+              <button class="pledge-btn" id="pBtn" onclick="submitPledge()" disabled>Share my pledge</button>
+            </div>
+
+            <div id="pledgeDone" class="pledge-done" style="display:none;">
+              <p class="quote" id="doneQuote"></p>
+              <p class="byline" id="doneByline"></p>
+              <button onclick="editPledge()">Edit my pledge</button>
+            </div>
+          </div>
+
+          <div class="wall-section" id="wall" style="display:none;">
+            <h2 id="wallTitle">The Pledge Wall</h2>
+            <p class="wall-sub">Every commitment from the team, shared live.</p>
+            <div class="wall-grid" id="wallGrid"></div>
+          </div>
+
+          <div class="footer">
+            <p>The Unity Committee</p>
+            <p class="sig">Language Services &middot; Advocate Health</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ─────────── CONFIG ─────────── */
+const CONFIG = {
+  password: "BRIDGE",
+
+  /* JSONBin access key (reused from committee portal) */
+  jsonbinApiKey: "$2a$10$M6W9ulyMKcxTdIcDcjhuVOm12ccNO2UeYG9e581pkl4mA3aX5Dvu.",
+
+  /* Committee portal data. */
+  submissionsBin: "69ae1210ae596e708f6e5f1e",
+  votesBin: "69ae121e43b1c97be9c29727",
+
+  /* Committee Final Decision. The reveal looks up this exact proposedName
+     in the submissions bin and pulls the submitter, department, rationale,
+     and unification automatically. Case insensitive. Leave empty to fall
+     back to the top team vote. */
+  committeeOverride: "Language Access and Interpreting Services",
+
+  /* Optional winner bin (used by publish_winner.html if you prefer a live
+     admin tool instead of hardcoding committeeOverride). */
+  winnerBin: "REPLACE_WITH_WINNER_BIN_ID",
+
+  /* Pledge wall bin. Provision once via create_bin.html, paste the ID here. */
+  pledgesBin: "REPLACE_WITH_PLEDGES_BIN_ID"
+};
+/* ─────────── END CONFIG ─────────── */
+
+/* Winner gets populated from the bins on reveal. */
+let WINNER = {
+  winningName: "Loading...",
+  submitterName: "",
+  submitterDepartment: "",
+  meaningRationale: "",
+  howItUnifies: ""
+};
+
+const PLEDGE_KEY = "ls_reveal_my_pledge";
+const JB_READY = CONFIG.pledgesBin && !CONFIG.pledgesBin.startsWith("REPLACE_");
+const JB_URL = "https://api.jsonbin.io/v3/b/" + CONFIG.pledgesBin;
+const JB_WRITE_HEADERS = { "Content-Type": "application/json", "X-Access-Key": CONFIG.jsonbinApiKey };
+const JB_READ_HEADERS = { "X-Access-Key": CONFIG.jsonbinApiKey, "X-Bin-Meta": "false" };
+const COLORS = ["#d4489f", "#9b7bc7", "#5fb8a8", "#e89a7e", "#d4a850", "#8a3550", "#c94974"];
+
+async function tryUnlock() {
+  const val = document.getElementById("pwInput").value.trim().toUpperCase();
+  if (val !== CONFIG.password.toUpperCase()) {
+    document.getElementById("pwErr").textContent = "Incorrect password. Check the hint and try again.";
+    return;
+  }
+  const btn = document.querySelector(".pw-form button");
+  if (btn) { btn.disabled = true; btn.textContent = "Opening the envelope..."; }
+  document.getElementById("pwErr").textContent = "";
+
+  /* Fetch the winner from committee portal bins BEFORE showing the reveal */
+  try { await computeWinner(); }
+  catch (e) { console.error("Winner fetch failed:", e); }
+
+  document.getElementById("lockScreen").style.display = "none";
+  document.getElementById("revealScreen").style.display = "block";
+  initReveal();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.getElementById("pwInput").addEventListener("keydown", (e) => { if (e.key === "Enter") tryUnlock(); });
+
+function revealHint() {
+  const card = document.getElementById("hintCard");
+  const btn = document.getElementById("hintBtn");
+  const flash = document.getElementById("hintFlash");
+  card.classList.add("shown");
+  btn.style.display = "none";
+  flash.classList.add("active");
+  setTimeout(() => flash.classList.remove("active"), 900);
+}
+
+async function computeWinner() {
+  const headers = { "X-Access-Key": CONFIG.jsonbinApiKey, "X-Bin-Meta": "false" };
+
+  /* STEP 1: Check the Winner bin first. If the committee published, use it. */
+  if (CONFIG.winnerBin && !CONFIG.winnerBin.startsWith("REPLACE_")) {
+    try {
+      const wRes = await fetch("https://api.jsonbin.io/v3/b/" + CONFIG.winnerBin + "/latest", { headers });
+      if (wRes.ok) {
+        const wData = await wRes.json();
+        if (wData && wData.published && wData.winningName) {
+          WINNER.winningName = wData.winningName;
+          WINNER.submitterName = wData.submitterName || "";
+          WINNER.submitterDepartment = wData.submitterDepartment || "";
+          WINNER.meaningRationale = wData.meaningRationale || "";
+          WINNER.howItUnifies = wData.howItUnifies || "";
+          if (wData.committeeNote) {
+            WINNER.howItUnifies = WINNER.howItUnifies + (WINNER.howItUnifies ? "\n\n" : "") + wData.committeeNote;
+          }
+          return;
+        }
+      }
+    } catch (e) { console.warn("Winner bin read failed, falling back:", e); }
+  }
+
+  /* STEP 2: Committee override. Look up the chosen name in submissions. */
+  if (CONFIG.committeeOverride && CONFIG.committeeOverride.trim()) {
+    try {
+      const sRes = await fetch("https://api.jsonbin.io/v3/b/" + CONFIG.submissionsBin + "/latest", { headers });
+      if (sRes.ok) {
+        const sData = await sRes.json();
+        const arr = Array.isArray(sData) ? sData : [];
+        const target = CONFIG.committeeOverride.trim().toLowerCase();
+        const match = arr.find(s => s && !s._init && s.proposedName && s.proposedName.trim().toLowerCase() === target);
+        if (match) {
+          WINNER.winningName = match.proposedName;
+          WINNER.submitterName = match.fullName || "Anonymous";
+          WINNER.submitterDepartment = match.department || "";
+          WINNER.meaningRationale = match.rationale || "The submitter's rationale is on file with the committee.";
+          WINNER.howItUnifies = match.unification || "The submitter's unification statement is on file with the committee.";
+          return;
+        }
+        /* Name not found in submissions. Use the override verbatim with placeholder copy. */
+        WINNER.winningName = CONFIG.committeeOverride;
+        WINNER.submitterName = "The Unity Committee";
+        WINNER.submitterDepartment = "Language Services";
+        WINNER.meaningRationale = "After 56 submissions and full team deliberation, the committee selected this name for its clarity, scope, and honest reflection of the team's work.";
+        WINNER.howItUnifies = "One name that honors the full breadth of what the team does, every day, in every encounter.";
+        return;
+      }
+    } catch (e) { console.warn("Override lookup failed, falling back:", e); }
+  }
+
+  /* STEP 3: Final fallback. Compute top team vote from submissions + votes bins. */
+  const subUrl = "https://api.jsonbin.io/v3/b/" + CONFIG.submissionsBin + "/latest";
+  const votesUrl = "https://api.jsonbin.io/v3/b/" + CONFIG.votesBin + "/latest";
+  const [subRes, voteRes] = await Promise.all([
+    fetch(subUrl, { headers }),
+    fetch(votesUrl, { headers })
+  ]);
+  const submissions = subRes.ok ? await subRes.json() : [];
+  const votes = voteRes.ok ? await voteRes.json() : [];
+  const subArr = Array.isArray(submissions) ? submissions : [];
+  const voteArr = Array.isArray(votes) ? votes : [];
+
+  /* Build ranking map keyed by lowercased proposedName */
+  const nameMap = new Map();
+  for (const s of subArr) {
+    if (!s || s._init || !s.proposedName) continue;
+    const key = s.proposedName.trim().toLowerCase();
+    if (!nameMap.has(key)) {
+      nameMap.set(key, {
+        name: s.proposedName,
+        submitter: s.fullName || "Anonymous",
+        department: s.department || "",
+        rationale: s.rationale || "",
+        unification: s.unification || "",
+        firstPickVotes: 0,
+        secondPickVotes: 0,
+        totalPoints: 0
+      });
+    }
+  }
+  for (const v of voteArr) {
+    if (!v || v._init) continue;
+    const p1 = (v.pick1 || "").trim().toLowerCase();
+    const p2 = (v.pick2 || "").trim().toLowerCase();
+    if (p1 && nameMap.has(p1)) {
+      const e = nameMap.get(p1); e.firstPickVotes++; e.totalPoints += 2;
+    }
+    if (p2 && nameMap.has(p2)) {
+      const e = nameMap.get(p2); e.secondPickVotes++; e.totalPoints += 1;
+    }
+  }
+
+  /* Pick winner: committee override if set, else top ranked */
+  let pick = null;
+  if (CONFIG.committeeOverride) {
+    pick = nameMap.get(CONFIG.committeeOverride.trim().toLowerCase()) || null;
+  }
+  if (!pick) {
+    const ranked = Array.from(nameMap.values()).sort((a, b) => {
+      if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints;
+      if (b.firstPickVotes !== a.firstPickVotes) return b.firstPickVotes - a.firstPickVotes;
+      return a.name.localeCompare(b.name);
+    });
+    pick = ranked[0] || null;
+  }
+
+  if (pick) {
+    WINNER.winningName = pick.name;
+    WINNER.submitterName = pick.submitter;
+    WINNER.submitterDepartment = pick.department;
+    WINNER.meaningRationale = pick.rationale || "The submitter's rationale is on file.";
+    WINNER.howItUnifies = pick.unification || "The submitter's unification statement is on file.";
+  } else {
+    WINNER.winningName = "TBD";
+    WINNER.submitterName = "Awaiting committee decision";
+    WINNER.submitterDepartment = "";
+    WINNER.meaningRationale = "The committee has not yet published the winning name.";
+    WINNER.howItUnifies = "Check back after May 1 at the reveal.";
+  }
+}
+
+function initReveal() {
+  document.getElementById("submitterName").textContent = WINNER.submitterName || "TBD";
+  document.getElementById("submitterDept").textContent = WINNER.submitterDepartment || "";
+  document.getElementById("rationaleBody").textContent = WINNER.meaningRationale || "";
+  document.getElementById("unifiesBody").textContent = WINNER.howItUnifies || "";
+  document.getElementById("bigName").textContent = WINNER.winningName || "TBD";
+  setTimeout(buildFireworks, 5800);
+
+  try {
+    const saved = localStorage.getItem(PLEDGE_KEY);
+    if (saved) {
+      const p = JSON.parse(saved);
+      document.getElementById("pName").value = p.name || "";
+      document.getElementById("pDept").value = p.department || "";
+      document.getElementById("pText").value = p.pledge || "";
+      updateCount();
+      if (p.pledge) showPledgeDone(p);
+    }
+  } catch (e) {}
+
+  ["pName","pText"].forEach(id => document.getElementById(id).addEventListener("input", validatePledge));
+  validatePledge();
+  loadPledges();
+}
+
+function buildFireworks() {
+  const layer = document.getElementById("fwLayer");
+  if (!layer) return;
+  const positions = [
+    { left: "12%", top: "10%", delay: 0 },
+    { left: "82%", top: "14%", delay: 0.3 },
+    { left: "50%", top: "5%",  delay: 0.6 },
+    { left: "22%", top: "70%", delay: 0.9 },
+    { left: "78%", top: "75%", delay: 1.2 }
+  ];
+  positions.forEach((fw, fi) => {
+    const node = document.createElement("div");
+    node.className = "fw";
+    node.style.left = fw.left;
+    node.style.top = fw.top;
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2;
+      const dist = 70 + (fi % 3) * 15;
+      const s = document.createElement("div");
+      s.className = "spark";
+      const color = COLORS[(i + fi) % COLORS.length];
+      s.style.background = color;
+      s.style.boxShadow = "0 0 10px " + color;
+      s.style.setProperty("--tx", Math.cos(angle) * dist + "px");
+      s.style.setProperty("--ty", Math.sin(angle) * dist + "px");
+      s.style.animationDelay = fw.delay + "s";
+      node.appendChild(s);
+    }
+    layer.appendChild(node);
+  });
+}
+
+function updateCount() {
+  const len = document.getElementById("pText").value.length;
+  document.getElementById("pCount").textContent = len + "/280";
+  validatePledge();
+}
+function validatePledge() {
+  const n = document.getElementById("pName").value.trim();
+  const t = document.getElementById("pText").value.trim();
+  document.getElementById("pBtn").disabled = !(n && t);
+}
+
+async function submitPledge() {
+  const btn = document.getElementById("pBtn");
+  btn.disabled = true;
+  btn.textContent = "Sharing...";
+  const newPledge = {
+    name: document.getElementById("pName").value.trim(),
+    department: document.getElementById("pDept").value.trim(),
+    pledge: document.getElementById("pText").value.trim(),
+    submittedAt: new Date().toISOString()
+  };
+  try { localStorage.setItem(PLEDGE_KEY, JSON.stringify(newPledge)); } catch (e) {}
+
+  if (JB_READY) {
+    try {
+      const current = await fetchPledgesRaw();
+      const key = newPledge.name.trim().toLowerCase();
+      const filtered = current.filter(p => p && !p._seed && (p.name || "").trim().toLowerCase() !== key);
+      filtered.unshift(newPledge);
+      const res = await fetch(JB_URL, {
+        method: "PUT",
+        headers: JB_WRITE_HEADERS,
+        body: JSON.stringify(filtered)
+      });
+      if (!res.ok) console.error("JSONBin write failed:", res.status, await res.text());
+      await loadPledges();
+    } catch (e) { console.error(e); }
+  }
+
+  btn.textContent = "Share my pledge";
+  showPledgeDone(newPledge);
+}
+
+function showPledgeDone(p) {
+  document.getElementById("pledgeForm").style.display = "none";
+  document.getElementById("pledgeDone").style.display = "block";
+  document.getElementById("doneQuote").textContent = '"' + p.pledge + '"';
+  document.getElementById("doneByline").textContent = p.name + (p.department ? " · " + p.department : "");
+}
+function editPledge() {
+  document.getElementById("pledgeForm").style.display = "block";
+  document.getElementById("pledgeDone").style.display = "none";
+}
+
+async function fetchPledgesRaw() {
+  if (!JB_READY) return [];
+  try {
+    const res = await fetch(JB_URL + "/latest", { headers: JB_READ_HEADERS });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch (e) { return []; }
+}
+
+async function loadPledges() {
+  if (!JB_READY) return;
+  const raw = await fetchPledgesRaw();
+  const list = raw.filter(p => p && !p._seed && p.name);
+  renderWall(list);
+}
+
+function renderWall(list) {
+  const wall = document.getElementById("wall");
+  const grid = document.getElementById("wallGrid");
+  const title = document.getElementById("wallTitle");
+  if (!list || list.length === 0) { wall.style.display = "none"; return; }
+  wall.style.display = "block";
+  title.textContent = "The Pledge Wall · " + list.length + (list.length === 1 ? " voice" : " voices");
+  grid.innerHTML = "";
+  list.forEach((p, i) => {
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    tile.style.background = COLORS[i % COLORS.length];
+    const q = document.createElement("p");
+    q.className = "tile-quote";
+    q.textContent = '"' + (p.pledge || "") + '"';
+    const b = document.createElement("p");
+    b.className = "tile-byline";
+    b.textContent = (p.name || "") + (p.department ? " · " + p.department : "");
+    tile.appendChild(q);
+    tile.appendChild(b);
+    grid.appendChild(tile);
+  });
+}
+</script>
+</body>
+</html>
